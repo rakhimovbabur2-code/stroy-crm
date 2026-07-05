@@ -4,16 +4,25 @@ import { useAuth } from '../context/AuthContext'
 import { HardHat, Eye, EyeOff, Loader2, LogIn, UserPlus, AlertCircle } from 'lucide-react'
 import api from '../api/axios'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+const VITE_API_URL = import.meta.env.VITE_API_URL
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'false' ? false : true
+const BACKEND_READY = !USE_MOCK && !!VITE_API_URL
 
 function GoogleButton({ label }) {
   const handleGoogle = () => {
-    if (USE_MOCK) {
-      alert('Google OAuth работает только с реальным бэкендом.\n\nЧтобы включить:\n1. Настройте PostgreSQL\n2. Добавьте GOOGLE_CLIENT_ID и GOOGLE_CLIENT_SECRET в server/.env\n3. Установите VITE_USE_MOCK=false в client/.env\n4. Запустите сервер: cd server && npm run dev')
+    if (!BACKEND_READY) {
+      alert(
+        'Google OAuth недоступен в демо-режиме.\n\n' +
+        'Для работы через Google нужно:\n' +
+        '1. Развернуть бэкенд (сервер на Node.js)\n' +
+        '2. Добавить GOOGLE_CLIENT_ID и GOOGLE_CLIENT_SECRET\n' +
+        '3. Задать переменную VITE_API_URL в настройках Vercel\n' +
+        '4. Задать VITE_USE_MOCK=false в настройках Vercel\n\n' +
+        'Сейчас используйте вход по email/паролю.'
+      )
       return
     }
-    window.location.href = `${API_URL}/auth/google`
+    window.location.href = `${VITE_API_URL}/auth/google`
   }
   return (
     <button
