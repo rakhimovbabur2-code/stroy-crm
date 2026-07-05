@@ -1,0 +1,278 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  FOREMAN
+  WORKER
+}
+
+enum ProjectStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+  BLOCKED
+}
+
+enum PurchaseStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  DELIVERED
+  CANCELLED
+}
+
+enum MovementType {
+  IN
+  OUT
+  TRANSFER
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  password     String?
+  googleId     String?  @unique
+  avatar       String?
+  role         Role     @default(WORKER)
+  phone        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  managedProjects Project[]     @relation("ProjectManager")
+  foremanProjects Project[]     @relation("ProjectForeman")
+  dailyReports    DailyReport[]
+  timeEntries     TimeEntry[]
+  documents       Document[]
+}
+
+model Project {
+  id           String        @id @default(uuid())
+  name         String
+  address      String
+  clientName   String
+  clientPhone  String?
+  clientEmail  String?
+  status       ProjectStatus @default(ACTIVE)
+  startDate    DateTime
+  endDate      DateTime?
+  budget       Float         @default(0)
+  actualCost   Float         @default(0)
+  managerId    String?
+  foremanId    String?
+  description  String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  manager      User?         @relation("ProjectManager", fields: [managerId], references: [id])
+  foreman      User?         @relation("ProjectForeman", fields: [foremanId], references: [id])
+  tasks        Task[]
+  dailyReports DailyReport[]
+  documents    Document[]
+  materials    MaterialUsage[]
+  purchases    Purchase[]
+  cashFlows    CashFlow[]
+}
+
+model Task {
+  id           String     @id @default(uuid())
+  projectId    String
+  parentId     String?
+  name         String
+  description  String?
+  status       TaskStatus @default(TODO)
+  order        Int        @default(0)
+  plannedStart DateTime?
+  plannedEnd   DateTime?
+  actualStart  DateTime?
+  actualEnd    DateTime?
+  progress     Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  project      Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent       Task?      @relation("TaskHierarchy", fields: [parentId], references: [id])
+  children     Task[]     @relation("TaskHierarchy")
+}
+
+model DailyReport {
+  id          String   @id @default(uuid())
+  projectId   String
+  userId      String
+  date        DateTime @default(now())
+  description String
+  weather     String?
+  createdAt   DateTime @default(now())
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id])
+  photos      Photo[]
+  timeEntries TimeEntry[]
+}
+
+model Photo {
+  id           String      @id @default(uuid())
+  reportId     String
+  url          String
+  filename     String
+  description  String?
+  createdAt    DateTime    @default(now())
+
+  report       DailyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+}
+
+model TimeEntry {
+  id          String      @id @default(uuid())
+  userId      String
+  reportId    String
+  date        DateTime
+  hoursWorked Float       @default(0)
+  workType    String?
+  volumeDone  Float?
+  unit        String?
+  ratePerUnit Float?
+  totalPay    Float?
+  notes       String?
+  createdAt   DateTime    @default(now())
+
+  user        User        @relation(fields: [userId], references: [id])
+  report      DailyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+}
+
+model Material {
+  id          String   @id @default(uuid())
+  name        String
+  unit        String
+  category    String?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  prices      MaterialPrice[]
+  usages      MaterialUsage[]
+  movements   StockMovement[]
+  purchaseItems PurchaseItem[]
+}
+
+model MaterialPrice {
+  id           String   @id @default(uuid())
+  materialId   String
+  supplierId   String?
+  price        Float
+  currency     String   @default("RUB")
+  validFrom    DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  material     Material  @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  supplier     Supplier? @relation(fields: [supplierId], references: [id])
+}
+
+model Supplier {
+  id          String   @id @default(uuid())
+  name        String
+  phone       String?
+  email       String?
+  address     String?
+  inn         String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  prices      MaterialPrice[]
+  purchases   Purchase[]
+}
+
+model StockMovement {
+  id           String       @id @default(uuid())
+  materialId   String
+  type         MovementType
+  quantity     Float
+  projectId    String?
+  notes        String?
+  createdAt    DateTime     @default(now())
+
+  material     Material     @relation(fields: [materialId], references: [id])
+}
+
+model MaterialUsage {
+  id         String   @id @default(uuid())
+  projectId  String
+  materialId String
+  planned    Float    @default(0)
+  actual     Float    @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  material   Material @relation(fields: [materialId], references: [id])
+}
+
+model Purchase {
+  id          String         @id @default(uuid())
+  projectId   String
+  supplierId  String?
+  status      PurchaseStatus @default(DRAFT)
+  totalAmount Float          @default(0)
+  notes       String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  project     Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  supplier    Supplier?      @relation(fields: [supplierId], references: [id])
+  items       PurchaseItem[]
+}
+
+model PurchaseItem {
+  id         String   @id @default(uuid())
+  purchaseId String
+  materialId String
+  quantity   Float
+  unitPrice  Float
+  total      Float
+
+  purchase   Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  material   Material @relation(fields: [materialId], references: [id])
+}
+
+model Document {
+  id          String   @id @default(uuid())
+  projectId   String
+  uploadedBy  String
+  name        String
+  filename    String
+  url         String
+  category    String?
+  version     Int      @default(1)
+  parentDocId String?
+  createdAt   DateTime @default(now())
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  uploader    User     @relation(fields: [uploadedBy], references: [id])
+}
+
+model CashFlow {
+  id          String   @id @default(uuid())
+  projectId   String
+  type        String
+  amount      Float
+  description String?
+  date        DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
