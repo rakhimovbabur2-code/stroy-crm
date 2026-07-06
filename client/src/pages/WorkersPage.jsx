@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Plus, Users, Phone, Mail, X, Loader2, Search } from 'lucide-react'
+import { Plus, Phone, Mail, X, Loader2, Search, Trash2, Edit2, UserPlus } from 'lucide-react'
 import api from '../api/axios'
 import { useToast } from '../components/Toast'
 
@@ -43,6 +43,13 @@ export default function WorkersPage() {
     setUsers(prev => prev.map(u => u.id === editUser.id ? res.data : u))
     setEditUser(null)
     toast.show('Данные сотрудника обновлены')
+  }
+
+  const handleDelete = async (user) => {
+    if (!confirm(`Удалить сотрудника «${user.name}»?\nЭто действие нельзя отменить.`)) return
+    await api.delete(`/users/${user.id}`)
+    setUsers(prev => prev.filter(u => u.id !== user.id))
+    toast.show(`Сотрудник «${user.name}» удалён`, 'warning')
   }
 
   const byRole = Object.entries(ROLE_LABELS).map(([role, label]) => ({
@@ -92,9 +99,13 @@ export default function WorkersPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.map(u => (
-          <div key={u.id} className="card p-5 flex items-start gap-4">
-            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center flex-shrink-0">
-              <span className="text-white text-lg font-bold">{u.name.charAt(0).toUpperCase()}</span>
+          <div key={u.id} className="card p-5 flex items-start gap-4 group hover:shadow-md transition-shadow">
+            <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 font-bold text-lg text-white
+              ${ u.role === 'ADMIN' ? 'bg-gradient-to-br from-purple-500 to-purple-700' :
+                 u.role === 'MANAGER' ? 'bg-gradient-to-br from-blue-500 to-blue-700' :
+                 u.role === 'FOREMAN' ? 'bg-gradient-to-br from-amber-500 to-amber-700' :
+                 'bg-gradient-to-br from-gray-400 to-gray-600' }`}>
+              {u.name.charAt(0).toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
@@ -116,18 +127,32 @@ export default function WorkersPage() {
                 )}
               </div>
             </div>
-            <button
-              onClick={() => setEditUser(u)}
-              className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-400 hover:text-gray-600 flex-shrink-0"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-            </button>
+            <div className="flex flex-col gap-1 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button
+                onClick={() => setEditUser(u)}
+                className="p-1.5 hover:bg-blue-50 rounded-lg text-gray-400 hover:text-blue-600"
+                title="Редактировать"
+              >
+                <Edit2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => handleDelete(u)}
+                className="p-1.5 hover:bg-red-50 rounded-lg text-gray-400 hover:text-red-600"
+                title="Удалить"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         ))}
         {filtered.length === 0 && (
-          <div className="col-span-3 text-center py-16 text-gray-400">Сотрудники не найдены</div>
+          <div className="col-span-3 text-center py-16 text-gray-400">
+            <UserPlus className="w-10 h-10 mx-auto mb-2 opacity-30" />
+            <p className="font-medium">Сотрудники не найдены</p>
+            <button onClick={() => setShowModal(true)} className="btn-primary mt-3 mx-auto">
+              <Plus className="w-4 h-4" /> Добавить сотрудника
+            </button>
+          </div>
         )}
       </div>
 

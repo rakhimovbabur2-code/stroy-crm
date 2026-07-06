@@ -287,6 +287,12 @@ export const mockApi = {
       return { data: { success: true } }
     }
 
+    const userDelMatch = url.match(/^\/users\/([^/]+)$/)
+    if (userDelMatch) {
+      users = users.filter(u => u.id !== userDelMatch[1])
+      return { data: { success: true } }
+    }
+
     return { data: { success: true } }
   }
 }
