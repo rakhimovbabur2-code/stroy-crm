@@ -52,7 +52,7 @@ export default function LoginPage() {
   const [tab, setTab] = useState('login')
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { login } = useAuth()
+  const { login, setUserFromOAuth } = useAuth()
   const googleError = searchParams.get('error') === 'google'
 
   return (
@@ -96,7 +96,7 @@ export default function LoginPage() {
             {tab === 'login' ? (
               <LoginForm login={login} navigate={navigate} />
             ) : (
-              <RegisterForm login={login} navigate={navigate} />
+              <RegisterForm setUser={setUserFromOAuth} navigate={navigate} />
             )}
           </div>
         </div>
@@ -106,18 +106,17 @@ export default function LoginPage() {
 }
 
 function LoginForm({ login, navigate }) {
-  const [email, setEmail] = useState('admin@crm.ru')
-  const [password, setPassword] = useState('admin123')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const handleSubmit = async e => {
-    e.preventDefault()
+  const doLogin = async (e, p) => {
     setLoading(true)
     setError('')
     try {
-      await login(email, password)
+      await login(e, p)
       navigate('/dashboard')
     } catch (err) {
       setError(err.response?.data?.error || 'Неверный email или пароль')
@@ -126,7 +125,7 @@ function LoginForm({ login, navigate }) {
     }
   }
 
-  const fill = (e, p) => { setEmail(e); setPassword(p) }
+  const handleSubmit = async e => { e.preventDefault(); await doLogin(email, password) }
 
   return (
     <div className="space-y-5">
@@ -171,11 +170,28 @@ function LoginForm({ login, navigate }) {
       <GoogleButton label="Войти через Google" />
 
       <div className="pt-4 border-t border-gray-100">
-        <p className="text-xs text-gray-400 font-medium mb-2">Тестовые аккаунты:</p>
+        <p className="text-xs text-gray-400 font-medium mb-2">Тестовые аккаунты — клик для входа:</p>
         <div className="space-y-1 text-xs">
-          {[['admin@crm.ru','admin123'],['manager@crm.ru','manager123'],['foreman@crm.ru','foreman123']].map(([e,p]) => (
-            <button key={e} onClick={() => fill(e, p)} className="w-full flex justify-between bg-gray-50 hover:bg-blue-50 hover:text-blue-700 px-3 py-1.5 rounded transition-colors text-gray-500">
-              <span>{e}</span><span className="font-mono">{p}</span>
+          {[
+            ['admin@crm.ru',   'admin123',   'Администратор'],
+            ['manager@crm.ru', 'manager123', 'Менеджер'],
+            ['foreman@crm.ru', 'foreman123', 'Прораб'],
+          ].map(([e, p, role]) => (
+            <button
+              key={e}
+              type="button"
+              disabled={loading}
+              onClick={() => doLogin(e, p)}
+              className="w-full flex items-center justify-between bg-gray-50 hover:bg-blue-50 hover:text-blue-700 px-3 py-2 rounded-lg transition-colors text-gray-600 disabled:opacity-50"
+            >
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">{role.charAt(0)}</div>
+                <div className="text-left">
+                  <p className="font-medium text-xs">{role}</p>
+                  <p className="text-gray-400">{e}</p>
+                </div>
+              </div>
+              <span className="font-mono text-gray-400">{p}</span>
             </button>
           ))}
         </div>
@@ -184,7 +200,7 @@ function LoginForm({ login, navigate }) {
   )
 }
 
-function RegisterForm({ login, navigate }) {
+function RegisterForm({ setUser, navigate }) {
   const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', role: 'WORKER' })
   const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -202,8 +218,9 @@ function RegisterForm({ login, navigate }) {
       const { user, token } = res.data
       localStorage.setItem('token', token)
       localStorage.setItem('user', JSON.stringify(user))
+      setUser(user)
       setSuccess(`Добро пожаловать, ${user.name}! Входим...`)
-      setTimeout(() => navigate('/dashboard'), 800)
+      setTimeout(() => navigate('/dashboard', { replace: true }), 800)
     } catch (err) {
       setError(err.response?.data?.error || 'Ошибка регистрации. Попробуйте снова.')
     } finally {
