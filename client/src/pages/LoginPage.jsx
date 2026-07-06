@@ -198,14 +198,14 @@ function RegisterForm({ login, navigate }) {
     setLoading(true)
     setError('')
     try {
-      await api.post('/auth/register', form)
-      setSuccess(`Аккаунт создан! Входим как ${form.name}...`)
-      setTimeout(async () => {
-        await login(form.email, form.password)
-        navigate('/dashboard')
-      }, 1000)
+      const res = await api.post('/auth/register', form)
+      const { user, token } = res.data
+      localStorage.setItem('token', token)
+      localStorage.setItem('user', JSON.stringify(user))
+      setSuccess(`Добро пожаловать, ${user.name}! Входим...`)
+      setTimeout(() => navigate('/dashboard'), 800)
     } catch (err) {
-      setError(err.response?.data?.error || 'Ошибка регистрации')
+      setError(err.response?.data?.error || 'Ошибка регистрации. Попробуйте снова.')
     } finally {
       setLoading(false)
     }

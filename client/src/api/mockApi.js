@@ -9,6 +9,7 @@ const id = () => Math.random().toString(36).slice(2)
 
 let projects = JSON.parse(JSON.stringify(MOCK_PROJECTS))
 let users = JSON.parse(JSON.stringify(MOCK_USERS))
+let credentials = { ...MOCK_CREDENTIALS }
 let materials = JSON.parse(JSON.stringify(MOCK_MATERIALS))
 let balance = JSON.parse(JSON.stringify(MOCK_BALANCE))
 let suppliers = JSON.parse(JSON.stringify(MOCK_SUPPLIERS))
@@ -61,7 +62,7 @@ export const mockApi = {
 
     if (url === '/auth/login') {
       const { email, password } = data
-      if (MOCK_CREDENTIALS[email] && MOCK_CREDENTIALS[email] === password) {
+      if (credentials[email] && credentials[email] === password) {
         const user = users.find(u => u.email === email)
         return { data: { user, token: 'mock-token-' + id() } }
       }
@@ -69,9 +70,12 @@ export const mockApi = {
     }
 
     if (url === '/auth/register') {
-      const newUser = { id: 'u' + id(), ...data }
-      delete newUser.password
+      const exists = users.find(u => u.email === data.email)
+      if (exists) throw { response: { data: { error: 'Email уже используется' } } }
+      const { password, ...rest } = data
+      const newUser = { id: 'u' + id(), ...rest }
       users.push(newUser)
+      credentials[data.email] = password
       return { data: { user: newUser, token: 'mock-token-' + id() } }
     }
 
