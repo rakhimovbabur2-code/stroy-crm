@@ -1,12 +1,13 @@
 import { mockApi } from './mockApi';
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'false' ? false : true;
 const BASE_URL = import.meta.env.VITE_API_URL || '';
+// Mock-режим включён если: VITE_USE_MOCK не задан, или задан не 'false', или BASE_URL пустой
+const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false' || !BASE_URL;
 
 async function request(method, url, data, config = {}) {
   if (!BASE_URL) {
-    console.error('VITE_API_URL is not set. Set it in your .env or Vercel environment variables.');
-    throw { response: { status: 500, data: { error: 'API URL не настроен. Обратитесь к администратору.' } } };
+    console.error('VITE_API_URL is not set — falling back to mock');
+    throw { response: { status: 500, data: { error: 'API URL не настроен.' } } };
   }
   const token = localStorage.getItem('token');
   const headers = { 'Content-Type': 'application/json', ...config.headers };

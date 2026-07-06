@@ -4,9 +4,8 @@ import { useAuth } from '../context/AuthContext'
 import { HardHat, Eye, EyeOff, Loader2, LogIn, UserPlus, AlertCircle } from 'lucide-react'
 import api from '../api/axios'
 
-const VITE_API_URL = import.meta.env.VITE_API_URL
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'false' ? false : true
-const BACKEND_READY = !USE_MOCK && !!VITE_API_URL
+const VITE_API_URL = import.meta.env.VITE_API_URL || ''
+const BACKEND_READY = import.meta.env.VITE_USE_MOCK === 'false' && !!VITE_API_URL
 
 function GoogleButton({ label }) {
   const handleGoogle = () => {
